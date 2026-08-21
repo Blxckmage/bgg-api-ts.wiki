@@ -21,7 +21,7 @@ console.log(result.items.item[0].name[0].value); // "Gloomhaven"
 
 ## Pages
 
-- [[Installation & Auth]] — getting a token, creating a client, environment variables
-- [[API Reference]] — all 7 methods with full parameter tables
-- [[Error Handling]] — BggError, BggTimeoutError, HTTP 202 retries
-- [[Examples]] — common use cases with code snippets
+- [[Installation & Auth]] — getting a token, creating a client (string or options object), custom `fetch`/`headers`, environment variables
+- [[API Reference]] — all 11 methods + pagination helpers with full parameter tables
+- [[Error Handling]] — BggError hierarchy, BggValidationError, HTTP 202/429/500 retries
+- [[Examples]] — common use cases including pagination

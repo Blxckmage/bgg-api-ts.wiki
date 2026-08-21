@@ -78,6 +78,7 @@ for (const play of result.plays.play ?? []) {
 ## Paginate through plays
 
 ```typescript
+// manual (still works)
 let page = 1;
 let total = Infinity;
 const plays = [];
@@ -88,4 +89,56 @@ while (plays.length < total) {
   plays.push(...(result.plays.play ?? []));
   page++;
 }
+
+// with helpers (handles page size 100, total, and rate-limit for you)
+for await (const page of client.paginatePlays({ username: "Blxckmage" })) {
+  for (const play of page) console.log(play.date, play.item[0].name);
+}
+const allPlays = await client.getAllPlays({ username: "Blxckmage" });
+console.log(allPlays.length);
+
+// forum threads (50 per page) and guild members (25 per page)
+for await (const threads of client.paginateForum({ id: 19 })) {
+  console.log(threads.length);
+}
+for await (const members of client.paginateGuildMembers({ id: 1229 })) {
+  console.log(members[0].name);
+}
+```
+
+## Forum, thread, and guild
+
+```typescript
+const forums = await client.getForumList({ id: 13, type: "thing" });
+console.log(forums.forums.forum[0].title); // "Reviews"
+
+const forum = await client.getForum({ id: 19 });
+console.log(forum.forum.title); // "General Gaming"
+
+const thread = await client.getThread({ id: 1087349 });
+console.log(thread.thread.subject);
+
+const guild = await client.getGuild({ id: 1229, members: true });
+console.log(guild.guild.name, guild.guild.members.member?.length);
+```
+
+## Client options and validation
+
+```typescript
+import { BggClient, BggValidationError } from "bgg-api-ts";
+
+try {
+  // throws BggValidationError before fetch: >20 ids
+  await client.getThing([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]);
+} catch (err) {
+  if (err instanceof BggValidationError) console.error("bad id:", err.message);
+}
+
+// custom fetch / headers / retry config
+const client2 = new BggClient({
+  baseUrl: "https://boardgamegeek.com/xmlapi2/",
+  token: process.env.BGG_TOKEN,
+  maxRetries: 0, // fail fast on 429/500 in tests
+  fetch: myFetch,
+});
 ```

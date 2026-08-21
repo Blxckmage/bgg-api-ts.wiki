@@ -1,6 +1,8 @@
 # API Reference
 
-All methods live on `BggClient`. Every method is async and throws `BggError` or `BggTimeoutError` on failure. See [[Error Handling]] for details.
+All methods live on `BggClient`. Every method is async and throws `BggError` (or a subclass) on failure. See [[Error Handling]] for details. The client accepts either `new BggClient(url, token)` or `new BggClient({ baseUrl, token, fetch, timeoutMs, rateLimitMs, maxRetries, headers })` — see [[Installation & Auth]].
+
+Client is rate-limited (5s default, configurable) and retries `202`/`429`/`500`/`503` with backoff. Invalid params throw `BggValidationError` before any request.
 
 ---
 
@@ -151,3 +153,82 @@ Fetch play records. Paginated at 100 plays per page. Either `username` or `id` i
 | `maxdate` | `string` | Max date (`YYYY-MM-DD`) |
 | `subtype` | `string` | Limit by subtype (default: `boardgame`) |
 | `page` | `number` | Page number |
+
+---
+
+## getForumList
+
+```typescript
+client.getForumList(params: BggForumListParams): Promise<BggForumList>
+```
+
+List forums for a thing or family.
+
+| Option | Type | Description |
+|---|---|---|
+| `id` | `number` | Thing/family ID (required) |
+| `type` | `"thing" \| "family"` | Item type (required) |
+
+---
+
+## getForum
+
+```typescript
+client.getForum(params: BggForumParams): Promise<BggForum>
+```
+
+Fetch a forum and its threads. Paginated at 50 threads per page.
+
+| Option | Type | Description |
+|---|---|---|
+| `id` | `number` | Forum ID (required) |
+| `page` | `number` | Page number |
+
+---
+
+## getThread
+
+```typescript
+client.getThread(params: BggThreadParams): Promise<BggThread>
+```
+
+Fetch a thread and its articles.
+
+| Option | Type | Description |
+|---|---|---|
+| `id` | `number` | Thread ID (required) |
+| `count` | `number` | Max articles to return |
+| `minarticleid` | `number` | Filter articles >= ID |
+| `minarticledate` | `string` | Filter articles >= date (`YYYY-MM-DD`) |
+
+---
+
+## getGuild
+
+```typescript
+client.getGuild(params: BggGuildParams): Promise<BggGuild>
+```
+
+Fetch a guild profile and optionally its members.
+
+| Option | Type | Description |
+|---|---|---|
+| `id` | `number` | Guild ID (required) |
+| `members` | `boolean` | Include member roster |
+| `sort` | `"username" \| "date"` | Sort for members list |
+| `page` | `number` | Page for members (25 per page) |
+
+---
+
+## Pagination helpers
+
+```typescript
+client.paginatePlays(params: BggPlaysParams): AsyncGenerator<BggPlay[]>
+client.getAllPlays(params: BggPlaysParams): Promise<BggPlay[]>
+client.paginateForum(params: BggForumParams): AsyncGenerator<BggForumThread[]>
+client.paginateGuildMembers(params: BggGuildParams): AsyncGenerator<BggGuildMember[]>
+```
+
+Helpers handle `page` increment and page-size limits automatically so you don't write `while` loops. See [[Examples#paginate-play-history-and-guild-members]].
+
+Standalone helpers are also exported: `paginatePlays`, `collectPlaysAll`, `paginateForum`, `paginateGuildMembers`, `paginateUserBuddies` from `bgg-api-ts`.

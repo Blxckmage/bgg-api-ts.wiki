@@ -1,33 +1,47 @@
 # Error Handling
 
-Two error types are exported from `bgg-api-ts`.
+Seven error types are exported from `bgg-api-ts` (all extend `BggError` and support `cause`):
 
-## BggError
+## Hierarchy
 
-Thrown on HTTP errors. Has a `statusCode` property.
+- `BggError` — base, `statusCode?`, `cause?`
+- `BggAuthError` — 401/403 (extends `BggError`)
+- `BggRateLimitError` — 429 (extends `BggError`, retried with backoff)
+- `BggServerError` — 500/503 (extends `BggError`, retried with backoff)
+- `BggParseError` — invalid XML
+- `BggTimeoutError` — 30s timeout or 202 exhaustion (5 retries)
+- `BggValidationError` — invalid params before request (e.g. `id > 20`, empty `username`, bad `page`)
 
-| Status | Cause |
-|---|---|
-| 401 | Missing or invalid API token |
-| 403 | Token does not have access |
-| 429 | Too many requests |
-| 500 | BGG server error |
-| 503 | BGG unavailable |
+| Status | Error | Cause |
+|---|---|---|
+| 401 | `BggAuthError` | Missing or invalid API token |
+| 403 | `BggAuthError` | Token does not have access |
+| 429 | `BggRateLimitError` | Too many requests (retried) |
+| 500 | `BggServerError` | BGG server error (retried) |
+| 503 | `BggServerError` | BGG unavailable (retried) |
 
-## BggTimeoutError
-
-Thrown when the request exceeds 30 seconds, or when the server returns HTTP 202 more than 5 times in a row.
+All carry `cause` for the original `AbortError`/`ParseError`.
 
 ## Catching errors
 
 ```typescript
-import { BggClient, BggError, BggTimeoutError } from "bgg-api-ts";
+import {
+  BggClient,
+  BggError,
+  BggAuthError,
+  BggValidationError,
+  BggTimeoutError,
+} from "bgg-api-ts";
 
 try {
   const result = await client.getCollection({ username: "someuser", own: true });
 } catch (err) {
-  if (err instanceof BggTimeoutError) {
+  if (err instanceof BggValidationError) {
+    console.error("bad params:", err.message);
+  } else if (err instanceof BggTimeoutError) {
     console.error("timed out:", err.message);
+  } else if (err instanceof BggAuthError) {
+    console.error("auth:", err.message);
   } else if (err instanceof BggError) {
     console.error(`http ${err.statusCode}:`, err.message);
   } else {
@@ -36,8 +50,12 @@ try {
 }
 ```
 
-## HTTP 202 and the collection endpoint
+## Retries
 
-BGG queues collection requests when the data is not cached server-side. It returns HTTP 202 while processing. The client waits 5 seconds and retries automatically, up to 5 times. If BGG still has not finished, `BggTimeoutError` is thrown.
+- **202** (collection queued): waits `rateLimitMs` (5s default) and retries up to `maxRetries` (5). Only `getCollection` normally triggers this.
+- **429/500/503**: waits `rateLimitMs * 2^attempt` with `Retry-After` header support (seconds or HTTP-date), caps at 30s, up to `maxRetries`. `401/403` never retries.
+- Timeout uses `AbortController` (`timeoutMs` default 30s) and forwards external `signal` aborts.
 
-This only affects `getCollection`. All other endpoints return 200 directly.
+## Validation
+
+Invalid `id` (empty, `>20` for `getThing`, `<=0`), bad `page`/`count`, missing `username|id` for `getPlays`, empty `query` for `search`, etc. throw `BggValidationError` synchronously before any `fetch`.
