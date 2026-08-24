@@ -100,7 +100,7 @@ Fetch a user profile.
 client.getCollection(options: BggCollectionParams): Promise<BggCollection>
 ```
 
-Fetch a user's game collection. BGG sometimes queues these requests and returns HTTP 202; the client retries automatically up to 5 times. See [[Error Handling#http-202-and-the-collection-endpoint]].
+Fetch a user's game collection. BGG sometimes queues these requests and returns HTTP 202; the client retries automatically up to 5 times. See [[Error Handling]].
 
 | Option | Type | Description |
 |---|---|---|
@@ -131,6 +131,7 @@ Fetch a user's game collection. BGG sometimes queues these requests and returns 
 | `showprivate` | `boolean` | Include private info |
 | `collid` | `number` | Filter by collection entry ID |
 | `modifiedsince` | `string` | Filter by modification date (`YY-MM-DD`) |
+| `page` | `number` | Page number (100 per page) |
 
 `CollectionSubtype`: `boardgame` `boardgameexpansion` `boardgameaccessory` `rpgitem` `rpgissue` `videogame`
 
@@ -223,12 +224,16 @@ Fetch a guild profile and optionally its members.
 ## Pagination helpers
 
 ```typescript
+client.paginateCollection(params: BggCollectionParams): AsyncGenerator<BggCollectionItem[]>
+client.getAllCollection(params: BggCollectionParams): Promise<BggCollectionItem[]>
 client.paginatePlays(params: BggPlaysParams): AsyncGenerator<BggPlay[]>
 client.getAllPlays(params: BggPlaysParams): Promise<BggPlay[]>
 client.paginateForum(params: BggForumParams): AsyncGenerator<BggForumThread[]>
 client.paginateGuildMembers(params: BggGuildParams): AsyncGenerator<BggGuildMember[]>
+client.paginateUserBuddies(params: BggUserParams): AsyncGenerator<BggUserBuddy[]>
+client.paginateUserGuilds(params: BggUserParams): AsyncGenerator<BggUserGuild[]>
 ```
 
-Helpers handle `page` increment and page-size limits automatically so you don't write `while` loops. See [[Examples#paginate-play-history-and-guild-members]].
+Helpers handle `page` increment and page-size limits automatically (`collection`/`buddies`/`guilds` 100/page with `totalitems`/`total` awareness, `plays` 100/page, `forum` 50/page, `guild members` 25/page) so you don't write `while` loops. See [[Examples#Paginate-through-plays]].
 
-Standalone helpers are also exported: `paginatePlays`, `collectPlaysAll`, `paginateForum`, `paginateGuildMembers`, `paginateUserBuddies` from `bgg-api-ts`.
+Standalone helpers are also exported: `paginateCollection`, `getAllCollection`, `paginatePlays`, `collectPlaysAll`, `paginateForum`, `paginateGuildMembers`, `paginateUserBuddies`, `paginateUserGuilds` from `bgg-api-ts`.

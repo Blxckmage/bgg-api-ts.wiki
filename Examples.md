@@ -104,6 +104,19 @@ for await (const threads of client.paginateForum({ id: 19 })) {
 for await (const members of client.paginateGuildMembers({ id: 1229 })) {
   console.log(members[0].name);
 }
+
+// collection, buddies and guilds (100 per page) — total-aware
+for await (const items of client.paginateCollection({ username: "Blxckmage" })) {
+  console.log(items[0].name[0].value);
+}
+const allItems = await client.getAllCollection({ username: "Blxckmage" });
+
+for await (const buddies of client.paginateUserBuddies({ name: "Blxckmage" })) {
+  console.log(buddies[0].name);
+}
+for await (const guilds of client.paginateUserGuilds({ name: "Blxckmage" })) {
+  console.log(guilds[0].name);
+}
 ```
 
 ## Forum, thread, and guild
